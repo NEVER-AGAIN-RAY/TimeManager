@@ -1,0 +1,41 @@
+spring:
+  application:
+    name: time-agent
+  datasource:
+    url: jdbc:postgresql://localhost:5432/time_agent
+    username: time_agent
+    password: change_me
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  quartz:
+    job-store-type: jdbc
+    jdbc:
+      initialize-schema: never
+  ai:
+    openai:
+      base-url: https://api.deepseek.com
+      api-key: ${DEEPSEEK_API_KEY:}
+      chat:
+        options:
+          model: deepseek-chat
+          temperature: 0.2
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+
+time-agent:
+  timezone: Asia/Shanghai
+  reminder:
+    pre-task-minutes: 10
+    in-task-interval-minutes: 15
