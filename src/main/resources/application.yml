@@ -21,21 +21,52 @@ spring:
       initialize-schema: never
   ai:
     openai:
-      base-url: https://api.deepseek.com
-      api-key: ${DEEPSEEK_API_KEY:}
+      base-url: ${TIME_AGENT_AI_BASE_URL:https://api.deepseek.com}
+      api-key: ${TIME_AGENT_AI_API_KEY:${DEEPSEEK_API_KEY:}}
       chat:
         options:
-          model: deepseek-chat
+          model: ${TIME_AGENT_CHAT_MODEL:deepseek-chat}
           temperature: 0.2
 
 management:
   endpoints:
     web:
       exposure:
-        include: health,info,metrics,prometheus
+        include: health,info
 
 time-agent:
   timezone: Asia/Shanghai
+  ai:
+    provider-name: ${TIME_AGENT_AI_PROVIDER_NAME:openai-compatible}
+    governance:
+      enabled: true
+      timeout: 8s
+      retry-max-attempts: 2
+      retry-wait-duration: 300ms
+      retry-exponential-multiplier: 2.0
+      circuit-breaker-sliding-window-size: 20
+      circuit-breaker-failure-rate-threshold: 50
+      circuit-breaker-wait-open-state: 30s
+      rate-limiter-limit-for-period: 20
+      rate-limiter-limit-refresh-period: 1s
+      rate-limiter-timeout-duration: 200ms
+      embedding-cost-per-1k-chars-usd: 0.0001
+  learning:
+    embedding-model: text-embedding-3-small
+    # 硅基流动等兼容接口可为 Qwen 系列指定输出维度，需与 Flyway vector(1536) 一致
+    embedding-dimensions: ${TIME_AGENT_EMBEDDING_DIMENSIONS:-1}
+    max-distance-threshold: 0.35
+    title-similarity-threshold: 0.5
   reminder:
     pre-task-minutes: 10
     in-task-interval-minutes: 15
+    max-retry-attempts: 3
+    retry-base-minutes: 1
+    scan-ahead-minutes: 10
+  wechat:
+    active-channel: wechaty
+    dedup-window-minutes: 1
+    session-ttl-minutes: 30
+    disambiguation-candidate-limit: 3
+    send-max-attempts: 3
+    send-retry-initial-delay-ms: 200

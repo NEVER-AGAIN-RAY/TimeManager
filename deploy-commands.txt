@@ -1,0 +1,153 @@
+# ===== 一键部署 Time-Agent 到你的 2核4G 服务器 =====
+# 服务器: 106.12.160.245 (Ubuntu 22.04)
+# 使用: 硅基流动 DeepSeek V4 Flash
+
+# ===== 在你的 Mac 电脑上执行 (第一步) =====
+# 打开终端，复制下面的命令，逐条执行：
+
+# 1. 上传部署脚本到服务器
+scp /Users/lei/Desktop/TimeManager/deploy-siliconflow.sh root@106.12.160.245:/tmp/
+
+# 2. 登录到服务器
+ssh root@106.12.160.245
+# (输入密码: Involute@310169)
+
+# ===== 在服务器上执行 (登录后) =====
+# 3. 进入服务器后，执行这些命令：
+
+# 方式A: 使用我准备的简化脚本
+cd /tmp
+chmod +x deploy-siliconflow.sh
+cat deploy-siliconflow.sh  # 先看看内容
+# ./deploy-siliconflow.sh   # 如果需要手动确认，但推荐用方式B
+
+# 方式B: 逐条执行部署命令 (推荐)
+echo "=== 开始部署 Time-Agent ==="
+
+# 3.1 更新系统
+apt update && apt upgrade -y
+
+# 3.2 安装必要软件
+apt install -y curl git maven vim docker.io docker-compose
+
+# 3.3 启动 Docker
+systemctl start docker
+systemctl enable docker
+usermod -aG docker root
+
+# 3.4 获取项目代码
+mkdir -p /opt/time-agent
+cd /opt/time-agent
+git clone https://github.com/NEVER-AGAIN-RAY/TimeManager.git .
+
+# 3.5 创建环境变量配置文件
+cat > .env << 'EOF'
+# 硅基流动 DeepSeek API
+SPRING_AI_OPENAI_BASE_URL=https://api.siliconflow.cn/v1
+SPRING_AI_OPENAI_API_KEY=sk-qxeqjasfgocsfvrwuqfnvtwzxbwsjioqivdisiwwtjiarluw
+TIME_AGENT_AI_BASE_URL=https://api.siliconflow.cn/v1
+TIME_AGENT_AI_API_KEY=sk-qxeqjasfgocsfvrwuqfnvtwzxbwsjioqivdisiwwtjiarluw
+DEEPSEEK_API_KEY=sk-qxeqjasfgocsfvrwuqfnvtwzxbwsjioqivdisiwwtjiarluw
+
+# 模型配置
+TIME_AGENT_CHAT_MODEL=deepseek-v4-flash
+SPRING_AI_OPENAI_CHAT_OPTIONS_MODEL=deepseek-v4-flash
+
+# 数据库配置
+SPRING_PROFILES_ACTIVE=prod
+POSTGRES_DB=time_agent
+POSTGRES_USER=time_agent
+POSTGRES_PASSWORD=TimeAgent@123456
+SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/time_agent
+SPRING_DATASOURCE_USERNAME=time_agent
+SPRING_DATASOURCE_PASSWORD=TimeAgent@123456
+
+# 应用配置
+TIME_AGENT_TIMEZONE=Asia/Shanghai
+REMINDER_PRE_TASK_MINUTES=10
+REMINDER_IN_TASK_INTERVAL_MINUTES=15
+WECHAT_ACTIVE_CHANNEL=none
+EOF
+
+# 3.6 创建 docker-compose.yml
+cat > docker-compose.yml << 'EOF'
+services:
+  app:
+    build: .
+    container_name: time-agent-app
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    environment:
+      - JAVA_TOOL_OPTIONS=-Xmx1g -Xms512m -XX:+UseG1GC
+
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: time-agent-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-time_agent}
+      POSTGRES_USER: ${POSTGRES_USER:-time_agent}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-time_agent}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    shm_size: 128m
+
+volumes:
+  pgdata:
+EOF
+
+# 3.7 构建 Docker 镜像
+docker build -t time-agent:latest .
+
+# 3.8 启动服务
+docker-compose up -d
+
+# 3.9 等待并检查状态
+sleep 30
+echo "=== 检查部署状态 ==="
+docker ps
+curl -s http://localhost:8080/actuator/health
+echo ""
+
+# 3.10 查看日志
+echo "=== 查看应用日志 (按 Ctrl+C 退出) ==="
+docker-compose logs -f --tail=20 app
+
+# ===== 部署完成后的操作 =====
+echo ""
+echo "=== 部署完成！ ==="
+echo "1. 在百度云控制台添加防火墙规则："
+echo "   - 协议: TCP"
+echo "   - 端口: 8080"
+echo "   - 来源: 0.0.0.0/0"
+echo ""
+echo "2. 在浏览器中访问："
+echo "   http://106.12.160.245:8080/actuator/health"
+echo ""
+echo "3. 如果看到 {\"status\":\"UP\"}，说明部署成功！"
+echo ""
+echo "4. 常用命令："
+echo "   查看日志: docker-compose logs -f app"
+echo "   重启应用: docker-compose restart app"
+echo "   停止服务: docker-compose down"
+echo "   进入容器: docker exec -it time-agent-app sh"
+echo "   备份数据库: docker exec time-agent-postgres pg_dump -U time_agent time_agent > backup.sql"

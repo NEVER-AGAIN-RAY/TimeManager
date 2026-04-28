@@ -1,5 +1,8 @@
 package com.timeagent.controller;
 
+import com.timeagent.common.web.ApiResponse;
+import com.timeagent.controller.dto.TaskDTO;
+import com.timeagent.controller.mapper.TaskMapper;
 import com.timeagent.domain.entity.TaskEntity;
 import com.timeagent.service.ScheduleService;
 import java.time.LocalDate;
@@ -17,11 +20,13 @@ import org.springframework.web.bind.annotation.RestController;
 public class ScheduleController {
 
     private final ScheduleService scheduleService;
+    private final TaskMapper taskMapper;
 
     @GetMapping("/{userId}")
-    public List<TaskEntity> getDailySchedule(
+    public ApiResponse<List<TaskDTO>> getDailySchedule(
             @PathVariable Long userId,
             @RequestParam LocalDate day) {
-        return scheduleService.getDailySchedule(userId, day);
+        List<TaskEntity> tasks = scheduleService.getDailySchedule(userId, day);
+        return ApiResponse.ok(taskMapper.toDtoList(tasks));
     }
 }

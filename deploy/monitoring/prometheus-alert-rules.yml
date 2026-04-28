@@ -1,0 +1,38 @@
+groups:
+  - name: time-agent-alerts
+    rules:
+      - alert: TimeAgentHighErrorRate
+        expr: sum(rate(time_agent_error_code_total[5m])) > 0.2
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Time-Agent 错误码速率偏高"
+          description: "过去 5 分钟 error_code 总速率超过 0.2/s。"
+
+      - alert: TimeAgentReminderDispatchFailure
+        expr: sum(rate(time_agent_reminder_dispatch_total{result=~"retry|dead"}[10m])) > 0.05
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: "提醒投递异常升高"
+          description: "提醒 RETRY/DEAD 速率持续偏高，请排查微信网关与网络连通性。"
+
+      - alert: TimeAgentReplanFailureSpike
+        expr: sum(rate(time_agent_replan_total{result="failed"}[10m])) > 0.02
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "重排失败率异常"
+          description: "重排失败速率上升，请检查冲突回退与任务数据质量。"
+
+      - alert: TimeAgentAiErrorRateHigh
+        expr: sum(rate(ai_call_error_total[10m])) > 0.05
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "AI 调用错误率偏高"
+          description: "AI 上游错误率持续偏高，请检查限流、熔断与供应商状态。"

@@ -1,0 +1,25 @@
+spring:
+  jpa:
+    open-in-view: false
+
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+
+time-agent:
+  security:
+    enabled: true
+  reminder:
+    # 降低固定轮询带来的触发抖动（ISSUE-007）
+    scan-ahead-minutes: ${REMINDER_SCAN_AHEAD_MINUTES:15}
+    max-retry-attempts: ${REMINDER_MAX_RETRY_ATTEMPTS:3}
+    retry-base-minutes: ${REMINDER_RETRY_BASE_MINUTES:1}
+  wechat:
+    # 降低缺少 externalMessageId 时的误判概率（ISSUE-009）
+    dedup-window-minutes: ${WECHAT_DEDUP_WINDOW_MINUTES:2}

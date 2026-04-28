@@ -1,0 +1,48 @@
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/time_agent}
+    username: ${DB_USERNAME:time_agent}
+    password: ${DB_PASSWORD:change_me}
+  ai:
+    openai:
+      base-url: ${TIME_AGENT_AI_BASE_URL:https://api.deepseek.com}
+      api-key: ${TIME_AGENT_AI_API_KEY:${DEEPSEEK_API_KEY:}}
+      chat:
+        options:
+          model: ${TIME_AGENT_CHAT_MODEL:deepseek-chat}
+
+time-agent:
+  timezone: ${TIME_AGENT_TIMEZONE:Asia/Shanghai}
+  ai:
+    provider-name: ${TIME_AGENT_AI_PROVIDER_NAME:openai-compatible}
+    governance:
+      enabled: ${TIME_AGENT_AI_GOV_ENABLED:true}
+      timeout: ${TIME_AGENT_AI_TIMEOUT:8s}
+      retry-max-attempts: ${TIME_AGENT_AI_RETRY_MAX_ATTEMPTS:2}
+      retry-wait-duration: ${TIME_AGENT_AI_RETRY_WAIT:300ms}
+      retry-exponential-multiplier: ${TIME_AGENT_AI_RETRY_MULTIPLIER:2.0}
+      circuit-breaker-sliding-window-size: ${TIME_AGENT_AI_CB_WINDOW:20}
+      circuit-breaker-failure-rate-threshold: ${TIME_AGENT_AI_CB_FAILURE_THRESHOLD:50}
+      circuit-breaker-wait-open-state: ${TIME_AGENT_AI_CB_WAIT_OPEN:30s}
+      rate-limiter-limit-for-period: ${TIME_AGENT_AI_RL_LIMIT_FOR_PERIOD:20}
+      rate-limiter-limit-refresh-period: ${TIME_AGENT_AI_RL_REFRESH_PERIOD:1s}
+      rate-limiter-timeout-duration: ${TIME_AGENT_AI_RL_TIMEOUT:200ms}
+      embedding-cost-per-1k-chars-usd: ${TIME_AGENT_AI_EMBEDDING_COST_PER_1K_CHARS:0.0001}
+  learning:
+    embedding-model: ${TIME_AGENT_EMBEDDING_MODEL:text-embedding-3-small}
+    embedding-dimensions: ${TIME_AGENT_EMBEDDING_DIMENSIONS:-1}
+    max-distance-threshold: ${TIME_AGENT_MAX_DISTANCE_THRESHOLD:0.35}
+    title-similarity-threshold: ${TIME_AGENT_TITLE_SIMILARITY_THRESHOLD:0.5}
+  reminder:
+    pre-task-minutes: ${REMINDER_PRE_TASK_MINUTES:10}
+    in-task-interval-minutes: ${REMINDER_IN_TASK_INTERVAL_MINUTES:15}
+    max-retry-attempts: ${REMINDER_MAX_RETRY_ATTEMPTS:3}
+    retry-base-minutes: ${REMINDER_RETRY_BASE_MINUTES:1}
+    scan-ahead-minutes: ${REMINDER_SCAN_AHEAD_MINUTES:10}
+  wechat:
+    active-channel: ${WECHAT_ACTIVE_CHANNEL:wechaty}
+    dedup-window-minutes: ${WECHAT_DEDUP_WINDOW_MINUTES:1}
+    session-ttl-minutes: ${WECHAT_SESSION_TTL_MINUTES:30}
+    disambiguation-candidate-limit: ${WECHAT_DISAMBIGUATION_CANDIDATE_LIMIT:3}
+    send-max-attempts: ${WECHAT_SEND_MAX_ATTEMPTS:3}
+    send-retry-initial-delay-ms: ${WECHAT_SEND_RETRY_INITIAL_DELAY_MS:200}

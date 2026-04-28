@@ -1,0 +1,3 @@
+time-agent:
+  security:
+    enabled: false

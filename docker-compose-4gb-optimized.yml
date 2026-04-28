@@ -1,0 +1,60 @@
+services:
+  app:
+    image: ${TIME_AGENT_IMAGE}
+    container_name: time-agent-app
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "8080:8080"
+    depends_on:
+      - postgres
+    # 4GB 服务器的内存分配（更宽裕）
+    deploy:
+      resources:
+        limits:
+          memory: 1536M   # 1.5GB 给 Java 应用
+          cpus: "1.5"     # 1.5个核心
+        reservations:
+          memory: 1024M   # 保证至少 1GB
+    # Java 内存参数优化（4GB 服务器专用）
+    environment:
+      - JAVA_TOOL_OPTIONS=-Xmx1024m -Xms512m -XX:+UseG1GC -XX:MaxGCPauseMillis=100
+
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: time-agent-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-time_agent}
+      POSTGRES_USER: ${POSTGRES_USER:-time_agent}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    shm_size: 128m  # PostgreSQL 共享内存，优化查询性能
+    # 4GB 服务器的数据库内存分配
+    deploy:
+      resources:
+        limits:
+          memory: 1536M   # 1.5GB 给 PostgreSQL
+          cpus: "0.5"     # 0.5个核心
+        reservations:
+          memory: 512M    # 保证至少 512MB
+    # PostgreSQL 性能优化参数（4GB 服务器）
+    command:
+      - "postgres"
+      - "-c"
+      - "shared_buffers=256MB"
+      - "-c"
+      - "max_connections=100"
+      - "-c"
+      - "effective_cache_size=768MB"
+      - "-c"
+      - "maintenance_work_mem=64MB"
+      - "-c"
+      - "work_mem=4MB"
+
+volumes:
+  pgdata:
